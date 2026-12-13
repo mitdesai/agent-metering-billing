@@ -67,9 +67,11 @@ The README lists the prerequisites exactly and says which port is used and how t
 
 If the build runs behind, cut in this order:
 
-1. Idempotency keys for grants and corrections (assumption A15).
-2. MCP tools beyond balance, statement and execution cost.
-3. The Docker path, last, because it is the fallback for a reviewer without JDK 21.
+1. MCP tools beyond balance, statement and execution cost.
+2. Pricing waiting usage when a rate is set (decision D11). If cut, usage for a model with no rate is rejected instead, as assumption A2 first proposed.
+3. The Docker path, last, because it is the fallback for a reviewer without JDK 21. Ask before starting it (decision D3).
+
+Grant and correction IDs are not on this list: they are how grants and corrections are identified (decisions D19, D20).
 
 Never cut: the worked-example test, the retry test, the demo script, the `.mcp.json`, and README instructions that work from a clean clone.
 
