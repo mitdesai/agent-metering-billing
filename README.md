@@ -2,7 +2,7 @@
 
 Records what AI agent runs consume, charges accounts for it in tokens exactly once, keeps every change to a balance as a permanent ledger entry, and lets an AI assistant answer "what was charged and why" over MCP.
 
-Built from the PRD in [docs/prd/](docs/prd/agent-metering-billing-prd.pdf) (FR-01 to FR-06). Design: [docs/design.md](docs/design.md). Decisions: [docs/decisions.md](docs/decisions.md). PRD gaps and the defaults chosen: [docs/assumptions.md](docs/assumptions.md). Reviews: [docs/design-review.md](docs/design-review.md) (before planning) and [docs/code-review.md](docs/code-review.md) (after the build). What comes next: [docs/phase-2.md](docs/phase-2.md).
+Built from the Agent Metering & Billing PRD (FR-01 to FR-06). The PRD itself is not kept in this repository. Design: [docs/design.md](docs/design.md). Decisions: [docs/decisions.md](docs/decisions.md). PRD gaps and the defaults chosen: [docs/assumptions.md](docs/assumptions.md). Reviews: [docs/design-review.md](docs/design-review.md) (before planning) and [docs/code-review.md](docs/code-review.md) (after the build). What comes next: [docs/phase-2.md](docs/phase-2.md).
 
 ## Where this differs from the PRD
 

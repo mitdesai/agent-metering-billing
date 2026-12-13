@@ -113,6 +113,19 @@ class CorrectionTest {
     }
 
     @Test
+    void reasonLongerThan500CharactersIsRejectedWithAnExplanation() {
+        String tooLong = "x".repeat(501);
+        assertRejectedWith(InvalidRequestException.class, () -> correct("corr-1", "40", tooLong));
+        assertThatThrownBy(() -> correct("corr-1", "40", tooLong))
+                .hasMessageContaining("reason is too long");
+        assertThat(accounts.balance("acme")).isEqualByComparingTo("957");
+
+        String longestAllowed = "y".repeat(500);
+        correct("corr-1", "40", longestAllowed);
+        assertThat(accounts.balance("acme")).isEqualByComparingTo("960");
+    }
+
+    @Test
     void sameAsCurrentSaysNothingToCorrect() {
         assertThatThrownBy(() -> correct("corr-1", "43", "no change"))
                 .hasMessageContaining("nothing to correct");

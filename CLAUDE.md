@@ -4,7 +4,7 @@ A time-boxed build (about 4 hours) from a PRD. The service records what AI agent
 
 ## Read first
 
-1. `docs/prd/agent-metering-billing-prd.pdf`: the requirements. FR-01 to FR-06 are the whole scope.
+1. `docs/prd/agent-metering-billing-prd.pdf`: the requirements. FR-01 to FR-06 are the whole scope. The PRD is kept out of git (see `.gitignore`), so it is only in my local copy.
 2. `docs/assumptions.md`: gaps in the PRD and the default chosen for each.
 3. `docs/decisions.md`: what is decided and what is still open.
 

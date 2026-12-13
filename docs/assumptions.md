@@ -1,6 +1,6 @@
 # Assumptions
 
-The PRD ([docs/prd/agent-metering-billing-prd.pdf](prd/agent-metering-billing-prd.pdf)) leaves a number of product decisions open. This file lists each gap, the default I chose, and why. Anything here can be changed; the point is that the choice is visible.
+The PRD (not kept in this repository) leaves a number of product decisions open. This file lists each gap, the default I chose, and why. Anything here can be changed; the point is that the choice is visible.
 
 **Status:** settled in the design session of 2026-12-12. The table below keeps the defaults as first proposed; the last column gives the outcome, and the full reasoning is in [decisions.md](decisions.md). Where an outcome says "changed", the decision overrides the default.
 

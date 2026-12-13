@@ -36,3 +36,6 @@ data/
 *.log
 logs/
 .superpowers/
+
+# The PRD is not kept in the repository
+docs/prd/

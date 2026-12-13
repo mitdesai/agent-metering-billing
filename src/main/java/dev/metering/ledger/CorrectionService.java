@@ -23,6 +23,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class CorrectionService {
 
+    /** The length of the ledger's reason column in schema.sql. */
+    static final int REASON_MAX_LENGTH = 500;
+
     private final UsageEventRepository usageEvents;
     private final LedgerRepository ledger;
     private final TransactionTemplate transaction;
@@ -136,6 +139,11 @@ public class CorrectionService {
         }
         if (reason == null || reason.isBlank()) {
             throw new InvalidRequestException("reason is required: say why the correction is made.");
+        }
+        // The reason column holds 500 characters; refuse a longer one here, before the database does (D37).
+        if (reason.length() > REASON_MAX_LENGTH) {
+            throw new InvalidRequestException("reason is too long: " + reason.length()
+                    + " characters, and at most " + REASON_MAX_LENGTH + " are allowed.");
         }
     }
 
