@@ -71,7 +71,7 @@ Without an interactive session, the same question can be asked headless; this is
 
 ```bash
 claude -p "Why did our balance drop after run-17?" --mcp-config .mcp.json --strict-mcp-config \
-  --allowedTools mcp__metering__get_balance mcp__metering__get_statement mcp__metering__get_execution_cost
+  --allowedTools mcp__metering__get_balance mcp__metering__get_statement mcp__metering__get_execution_cost < /dev/null
 ```
 
 ## With another MCP client
