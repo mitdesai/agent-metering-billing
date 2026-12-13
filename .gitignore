@@ -23,7 +23,8 @@ data/
 # IDEs and editors
 .idea/
 *.iml
-.vscode/
+.vscode/*
+!.vscode/mcp.json
 .project
 .classpath
 .settings/

@@ -1,0 +1,127 @@
+# Agent Metering & Billing
+
+Records what AI agent runs consume, charges accounts for it in tokens exactly once, keeps every change to a balance as a permanent ledger entry, and lets an AI assistant answer "what was charged and why" over MCP.
+
+Built from the PRD in [docs/prd/](docs/prd/agent-metering-billing-prd.pdf) (FR-01 to FR-06). Design: [docs/design.md](docs/design.md). Decisions: [docs/decisions.md](docs/decisions.md). What comes next: [docs/phase-2.md](docs/phase-2.md).
+
+## Prerequisites
+
+| You want to | You need |
+| --- | --- |
+| Run the service and the tests | **JDK 21** (`java -version` shows 21). Nothing else: the Maven wrapper downloads Maven and the dependencies, and the database is an embedded file. No API key. |
+| Run the demo script | `bash` and `curl` (macOS and Linux have both; on Windows use Git Bash or WSL) |
+| Use the MCP Inspector | Node.js 18 or later (for `npx`) |
+| Ask an AI assistant | Claude Code, or any MCP client that supports Streamable HTTP with custom headers |
+
+Docker is not provided: it was cut for time (decision D27). A reviewer without JDK 21 needs to install one.
+
+## Start the service
+
+```bash
+./mvnw spring-boot:run
+```
+
+It serves the REST API and the MCP endpoint on **port 8080**, in one process. Wait for the line `Started MeteringApplication`.
+
+**To use another port:** `SERVER_PORT=9090 ./mvnw spring-boot:run`. Then change `8080` to `9090` in `.mcp.json` (and set `BASE_URL=http://localhost:9090` for the demo script).
+
+**Data** is kept in `./data/` and survives a restart. **For a fresh database:** stop the service, delete `./data/`, start it again.
+
+## Run the tests
+
+```bash
+./mvnw test
+```
+
+Each invariant in [CLAUDE.md](CLAUDE.md) has a test. The PRD's worked example is `WorkedExampleTest` and `WorkedExampleHttpTest`; the retry tests, including eight parallel reports of one event, are in `RepeatTest`.
+
+## Without an assistant: the demo script
+
+With the service running on a fresh database:
+
+```bash
+scripts/demo.sh
+```
+
+It plays the PRD's worked example through the REST API and prints the balance read back after each step:
+
+```
+1. Operator grants 1,000 tokens to acme
+   Balance after grant: 1000
+2. Operator sets model-a: 2 tokens per 1,000 input, 6 per 1,000 output
+3. Agent Runtime reports evt-1 for run-17: 12,500 input and 3,000 output model tokens
+   Balance after run-17: 957
+4. Agent Runtime retries the same report (same event ID)
+   Balance after the retry: 957
+5. Operator corrects the charge to 40, reason "wrong rate applied"
+   Balance after correction: 960
+```
+
+then the statement. Run a second time, it stops and says the account already has entries: reset the database, or run `scripts/demo.sh another-account`. The IDs it uses end in the account name (`evt-1-acme`, `grant-1-acme`, `corr-1-acme`), because event, grant and correction IDs are unique across all accounts.
+
+## With Claude Code
+
+1. Start the service and run `scripts/demo.sh` (above).
+2. Open Claude Code in this repository. The committed [`.mcp.json`](.mcp.json) defines a server called `metering` at `http://localhost:8080/mcp` for account `acme`. Approve it when Claude Code asks (or check it with `/mcp`).
+3. Ask: **"Why did our balance drop after run-17?"**
+
+The assistant calls `get_execution_cost` and answers with the model, the input and output model tokens, the charge of 43 and the correction to 40.
+
+Without an interactive session, the same question can be asked headless; this is how [docs/fr-06-exchange.md](docs/fr-06-exchange.md) was recorded:
+
+```bash
+claude -p "Why did our balance drop after run-17?" --mcp-config .mcp.json --strict-mcp-config \
+  --allowedTools mcp__metering__get_balance mcp__metering__get_statement mcp__metering__get_execution_cost
+```
+
+## With another MCP client
+
+| Setting | Value |
+| --- | --- |
+| Transport | Streamable HTTP |
+| URL | `http://localhost:8080/mcp` |
+| Header | `X-Account-Id: acme` (the account this connection may see) |
+
+Tools (all read-only, none takes an account):
+
+| Tool | Arguments | Answers |
+| --- | --- | --- |
+| `get_balance` | none | The account's balance |
+| `get_statement` | none | Every grant, charge and correction, with reasons and a running balance |
+| `get_execution_cost` | `executionId` | What a run cost and why: model tokens, rate, arithmetic, corrections, net |
+
+For VS Code, [`.vscode/mcp.json`](.vscode/mcp.json) holds the same settings. **Not tried** (cut for time).
+
+## Without an LLM: the MCP Inspector
+
+**Not tried** (cut for time). With the service running: `npx @modelcontextprotocol/inspector`, choose transport Streamable HTTP, URL `http://localhost:8080/mcp`, add the header `X-Account-Id: acme`, connect, then call `get_execution_cost` with `executionId` `run-17`.
+
+To see the result without running anything, read the recorded exchange: [docs/fr-06-exchange.md](docs/fr-06-exchange.md).
+
+## REST API
+
+Errors are JSON `ProblemDetail` with a plain-English `detail`: 400 invalid, 404 unknown, 409 conflict (an ID reused with different details).
+
+| Method and path | Body | Answer |
+| --- | --- | --- |
+| `POST /accounts/{accountId}/grants` | `{"grantId", "amount"}` | 201 grant and balance; 200 on a repeat |
+| `POST /models/{model}/rates` | `{"inputPer1000", "outputPer1000"}` | 201 rate |
+| `GET /models/{model}/rates` | | Every rate, oldest first |
+| `POST /usage-events` | `{"eventId", "accountId", "executionId", "model", "inputTokens", "outputTokens", "occurredAt"?}` | 201 charge; 200 on a retry; 400 if the model has no rate |
+| `POST /usage-events/{eventId}/corrections` | `{"correctionId", "amount", "reason"}` (amount is the target) | 201; 200 on a repeat |
+| `POST /accounts/{accountId}/grants/{grantId}/corrections` | `{"correctionId", "amount", "reason"}` | 201; 200 on a repeat |
+| `GET /accounts/{accountId}/balance` | | Balance |
+| `GET /accounts/{accountId}/statement` | | Statement |
+| `GET /accounts/{accountId}/executions/{executionId}` | | Execution cost |
+
+Rates are tokens per 1,000 model tokens, up to 6 decimal places; amounts up to 9. Nothing is rounded: more decimal places are rejected.
+
+## Limits (Phase 1)
+
+- **No authentication** (out of scope in the PRD). The `X-Account-Id` header is trusted, not checked: anyone who edits the config can name another account, and the REST API is open to any caller. See [docs/phase-2.md](docs/phase-2.md).
+- Usage for a model with no rate is rejected; the Agent Runtime reports it again once a rate is set (decision D27).
+- Not done, cut for time: Docker; trying VS Code and the MCP Inspector.
+
+## Time spent
+
+To be filled in at the end of the build.

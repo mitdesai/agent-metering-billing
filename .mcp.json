@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "metering": {
+      "type": "http",
+      "url": "http://localhost:8080/mcp",
+      "headers": {
+        "X-Account-Id": "acme"
+      }
+    }
+  }
+}
