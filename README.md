@@ -106,7 +106,7 @@ Tools (all read-only, none takes an account):
 | `get_statement` | none | Every grant, charge and correction, with reasons and a running balance |
 | `get_execution_cost` | `executionId` | What a run cost and why: model tokens, rate, arithmetic, corrections, net |
 
-For VS Code, [`.vscode/mcp.json`](.vscode/mcp.json) holds the same settings. **Not tried** (cut for time).
+For VS Code, [`.vscode/mcp.json`](.vscode/mcp.json) holds the same settings. **Not tried** (left out by the owner to save time).
 
 ## Without an LLM: the MCP Inspector
 
@@ -155,11 +155,12 @@ Rates are tokens per 1,000 model tokens, up to 6 decimal places; amounts up to 9
 
 ## Time spent
 
-About 2 hours 15 minutes of the 4-hour box, on 2026-12-12:
+**2 hours 1 minutes**, from the first commit (16:12) to the last (18:13) on 2026-12-12, inside the 4-hour box. By the commit history:
 
-- Design session, decisions and design review: about 1 hour 30 minutes (before planning began).
-- Implementation plan, including checking the libraries' real APIs: about 20 minutes.
-- Build (tasks 1 to 8: scaffold, ledger, retries, corrections, MCP tools, demo, README, FR-06 capture): about 15 minutes by the clock (17:42 to 17:56).
-- Clean-clone check and README fixes: about 5 minutes.
-
-Not included: the owner's code review in a separate session.
+| From | To | Work |
+| --- | --- | --- |
+| 16:12 | 17:35 | Design session: open questions O1 to O6, assumptions A1 to A17, decisions D2 to D29, design document |
+| 17:35 | 17:42 | Design review (separate session) and implementation plan, including checking the libraries' real APIs |
+| 17:42 | 17:58 | Build, test first: tasks 1 to 9, ending with the FR-06 capture and the clean-clone check |
+| 17:58 | 18:07 | Code review (separate session) |
+| 18:07 | 18:13 | Review fixes F1, F2, F5; MCP Inspector tried; Docker added and tried; this README |
