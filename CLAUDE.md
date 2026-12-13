@@ -80,4 +80,3 @@ Never cut: the worked-example test, the retry test, the demo script, the `.mcp.j
 - All tests pass.
 - An AI assistant, asked "why did our balance drop after run-17?", answers with the model tokens and the charge.
 - **The clean-clone check passes.** Clone the repo into an empty folder and follow the README word for word, with a fresh database, in a session that has not seen this repo. Every row of the table above that was not cut is tried this way.
-- The README states the time actually spent.
