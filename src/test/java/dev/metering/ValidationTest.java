@@ -86,6 +86,24 @@ class ValidationTest {
     }
 
     @Test
+    void numbersTooLargeForTheLedgerAreRejectedWithAnExplanation() {
+        HttpResponse<String> grant = http.post("/accounts/acme/grants", "{\"grantId\":\"g-big\",\"amount\":1e40}");
+        assertRejected(grant);
+        assertThat(grant.body()).contains("too large");
+        assertRejected(http.post("/models/model-b/rates", "{\"inputPer1000\":1e30,\"outputPer1000\":6}"));
+        // Largest allowed rate (29 digits) times a large token count gives a charge too large for the ledger.
+        String largestRate = "99999999999999999999999999999";
+        assertThat(http.post("/models/model-big/rates",
+                "{\"inputPer1000\":" + largestRate + ",\"outputPer1000\":0}").statusCode()).isEqualTo(201);
+        before = TestDatabase.rowCounts(jdbc);
+        HttpResponse<String> usage = usage("""
+                {"eventId":"e-big","accountId":"acme","executionId":"run-1","model":"model-big",
+                 "inputTokens":9000000000,"outputTokens":0}""");
+        assertRejected(usage);
+        assertThat(usage.body()).contains("too large");
+    }
+
+    @Test
     void unknownAccountIs404() {
         assertThat(http.get("/accounts/nobody/balance").statusCode()).isEqualTo(404);
         assertThat(http.get("/accounts/nobody/statement").statusCode()).isEqualTo(404);

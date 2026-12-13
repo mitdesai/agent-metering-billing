@@ -67,10 +67,12 @@ public class UsageService {
             Rate rate = found.get();
             OffsetDateTime now = Clock.now();
 
-            accounts.createIfAbsent(report.accountId(), now);
-            usageEvents.insert(report, now);
             BigDecimal inputPart = Amounts.chargePart(report.inputTokens(), rate.inputPer1000());
             BigDecimal outputPart = Amounts.chargePart(report.outputTokens(), rate.outputPer1000());
+            // Checked before anything is written, so a rejected report records nothing (invariant 5).
+            Amounts.requireFits(inputPart.add(outputPart), "The charge for event '" + report.eventId() + "'");
+            accounts.createIfAbsent(report.accountId(), now);
+            usageEvents.insert(report, now);
             ledger.insertCharge(report.accountId(), report.eventId(), rate, inputPart, outputPart, now);
             BigDecimal balance = ledger.balance(report.accountId());
 
