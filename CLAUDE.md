@@ -10,8 +10,8 @@ A time-boxed build (about 4 hours) from a PRD. The service records what AI agent
 
 ## Stack
 
-- Java 21, Spring Boot, Maven wrapper. The project is not scaffolded yet.
-- Once it is: `./mvnw test` runs the tests and `./mvnw spring-boot:run` starts the service. Update this section if that changes.
+- Java 21, Spring Boot 4.2.0, Spring AI 2.1.0 (MCP server over Streamable HTTP), H2 in a file, Maven wrapper.
+- `./mvnw test` runs the tests and `./mvnw spring-boot:run` starts the service on port 8080. `docker build` and `docker run` (see the README) do the same without JDK 21. Update this section if that changes.
 - Check the current documentation for Spring Boot and the MCP Java SDK before using an API. Do not rely on memory for versions or method names.
 
 ## Invariants
