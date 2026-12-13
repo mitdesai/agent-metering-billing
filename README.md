@@ -11,9 +11,8 @@ Built from the PRD in [docs/prd/](docs/prd/agent-metering-billing-prd.pdf) (FR-0
 | Run the service and the tests | **JDK 21** (`java -version` shows 21). Nothing else: the Maven wrapper downloads Maven and the dependencies, and the database is an embedded file. No API key. |
 | Run the demo script | `bash` and `curl` (macOS and Linux have both; on Windows use Git Bash or WSL) |
 | Use the MCP Inspector | Node.js 18 or later (for `npx`) |
+| Run it without JDK 21 | Docker (see "Start with Docker") |
 | Ask an AI assistant | Claude Code, installed and logged in (`claude` works in a terminal), or any MCP client that supports Streamable HTTP with custom headers |
-
-Docker is not provided: it was cut for time (decision D27). A reviewer without JDK 21 needs to install one.
 
 ## Start the service
 
@@ -28,6 +27,21 @@ It serves the REST API and the MCP endpoint on **port 8080**, in one process. Wa
 **To use another port:** `SERVER_PORT=9090 ./mvnw spring-boot:run`. Then change `8080` to `9090` in `.mcp.json` (and set `BASE_URL=http://localhost:9090` for the demo script).
 
 **Data** is kept in `./data/` and survives a restart. **For a fresh database:** stop the service, delete `./data/`, start it again.
+
+## Start with Docker (no JDK 21 needed)
+
+```bash
+docker build -t agent-metering-billing .
+docker run --rm --name metering -p 8080:8080 -v metering-data:/app/data agent-metering-billing
+```
+
+The first build downloads the JDK image and the Maven dependencies and takes a few minutes. The container runs the same single process on port 8080; wait for `Started MeteringApplication` in its output. Everything below (demo script, Claude Code, MCP clients) works the same against it. The ledger is kept in the Docker volume `metering-data` and survives a restart.
+
+- **To stop it:** Ctrl+C, or `docker stop metering` from another terminal.
+- **Another port:** `-p 9090:8080`, then change `8080` to `9090` in `.mcp.json` (and set `BASE_URL` for the demo).
+- **Fresh database:** stop it, then `docker volume rm metering-data`.
+
+Tried on 2026-12-12 with Docker 29.7.2: the demo printed 1000, 957, 957, 960 against the container, the headless Claude Code question below answered with the model tokens and the charge of 43, and the balance was still 960 after `docker stop` and a new `docker run` on the same volume.
 
 ## Run the tests
 
@@ -137,7 +151,7 @@ Rates are tokens per 1,000 model tokens, up to 6 decimal places; amounts up to 9
 
 - **No authentication** (out of scope in the PRD). The `X-Account-Id` header is trusted, not checked: anyone who edits the config can name another account, and the REST API is open to any caller. See [docs/phase-2.md](docs/phase-2.md).
 - Usage for a model with no rate is rejected; the Agent Runtime reports it again once a rate is set (decision D27).
-- Not done, cut for time: Docker; trying VS Code and the MCP Inspector.
+- Not tried: VS Code as an MCP client (left out by the owner to save time), and the MCP Inspector's web UI (its command-line mode was tried).
 
 ## Time spent
 

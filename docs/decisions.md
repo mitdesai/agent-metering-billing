@@ -219,6 +219,11 @@ Technical and product decisions for this build, newest last. Each entry says wha
 - **Considered:** leaving it to the database, which failed the insert and returned an unexplained 500.
 - **Why:** the PRD asks for invalid input to be "rejected with an explanation".
 
+### D36. Docker added after the code review (2026-12-12, reverses the Docker part of D27)
+
+- **Chosen:** a multi-stage `Dockerfile` (build with the Maven wrapper on `eclipse-temurin:21-jdk`, run on `eclipse-temurin:21-jre`) and `docker run -p 8080:8080 -v metering-data:/app/data`. Tried: the demo, the FR-06 question and a restart on the same volume.
+- **Why:** the build finished well inside the time box, and code review F3 pointed out that "cut for time" no longer matched the time spent.
+
 ## Open questions
 
 None. O1 to O6 were settled in the design session of 2026-12-12 (D2 to D9), and every assumption A1 to A17 is confirmed or changed above. The mapping is in [assumptions.md](assumptions.md).

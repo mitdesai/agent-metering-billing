@@ -1,0 +1,6 @@
+target/
+data/
+.git/
+.superpowers/
+.idea/
+.vscode/
