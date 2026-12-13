@@ -38,4 +38,4 @@ Designed and agreed (decision D11), then cut for time (D27). Phase 1 rejects usa
 
 ### Docker
 
-Cut for time (D27). A multi-stage Dockerfile and one `docker run -p 8080:8080 -v ...` command with a volume for `./data`, for a reviewer without JDK 21.
+Done in Phase 1 after the code review (decision D36): a multi-stage `Dockerfile` and `docker run -p 8080:8080 -v metering-data:/app/data`, tried end to end. No longer a Phase 2 candidate.
