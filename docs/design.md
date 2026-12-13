@@ -1,5 +1,7 @@
 # Design: Agent Metering & Billing
 
+> **Note:** decisions D30 to D36 were made after this document was written, during the build and after the code review, and are not reflected below. They include Docker being restored (D36), which section 10 still shows as cut. See [decisions.md](decisions.md).
+
 Written 2026-12-12, before any code. The requirements are the PRD ([prd/agent-metering-billing-prd.pdf](prd/agent-metering-billing-prd.pdf), FR-01 to FR-06). Every choice below points to its entry in [decisions.md](decisions.md) (D1 to D26), where the alternatives and reasons are. Ideas for later are in [phase-2.md](phase-2.md).
 
 ## 1. What this is and why
