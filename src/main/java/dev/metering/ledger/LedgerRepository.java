@@ -77,6 +77,59 @@ public class LedgerRepository {
                 .optional();
     }
 
+    /** Records a correction: a new entry beside the original, which is never changed (invariant 6). */
+    public void insertCorrection(String accountId, String correctionId, String correctsEventId,
+            String correctsGrantId, BigDecimal targetAmount, String reason, BigDecimal amount, OffsetDateTime now) {
+        jdbc.sql("""
+                insert into ledger_entry (account_id, entry_type, amount, recorded_at, correction_id,
+                                          corrects_event_id, corrects_grant_id, target_amount, reason)
+                values (:accountId, 'CORRECTION', :amount, :now, :correctionId,
+                        :correctsEventId, :correctsGrantId, :target, :reason)
+                """)
+                .param("accountId", accountId)
+                .param("amount", amount)
+                .param("now", now)
+                .param("correctionId", correctionId)
+                .param("correctsEventId", correctsEventId)
+                .param("correctsGrantId", correctsGrantId)
+                .param("target", targetAmount)
+                .param("reason", reason)
+                .update();
+    }
+
+    public Optional<CorrectionEntry> findCorrection(String correctionId) {
+        return jdbc.sql("""
+                select account_id, corrects_event_id, corrects_grant_id, target_amount, reason, amount
+                from ledger_entry where correction_id = :correctionId
+                """)
+                .param("correctionId", correctionId)
+                .query((row, rowNumber) -> new CorrectionEntry(row.getString("account_id"),
+                        row.getString("corrects_event_id"), row.getString("corrects_grant_id"),
+                        row.getBigDecimal("target_amount"), row.getString("reason"), row.getBigDecimal("amount")))
+                .optional();
+    }
+
+    /** Locks the grant's entry until the transaction ends, so two corrections to it cannot overlap (D20). */
+    public Optional<GrantEntry> lockGrant(String grantId) {
+        return jdbc.sql("select account_id, amount from ledger_entry where grant_id = :grantId for update")
+                .param("grantId", grantId)
+                .query((row, rowNumber) -> new GrantEntry(row.getString("account_id"), row.getBigDecimal("amount")))
+                .optional();
+    }
+
+    /** The sum of the ledger amounts of every correction to a charge (by event ID) or to a grant. */
+    public BigDecimal sumCorrections(String correctsEventId, String correctsGrantId) {
+        return jdbc.sql("""
+                select coalesce(sum(amount), 0) from ledger_entry
+                where entry_type = 'CORRECTION'
+                  and (corrects_event_id = :eventId or corrects_grant_id = :grantId)
+                """)
+                .param("eventId", correctsEventId)
+                .param("grantId", correctsGrantId)
+                .query(BigDecimal.class)
+                .single();
+    }
+
     /** The balance is always computed from the ledger, never stored (decision D8). */
     public BigDecimal balance(String accountId) {
         return jdbc.sql("select coalesce(sum(amount), 0) from ledger_entry where account_id = :accountId")

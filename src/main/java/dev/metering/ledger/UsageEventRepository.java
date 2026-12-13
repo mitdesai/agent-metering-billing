@@ -40,4 +40,12 @@ public class UsageEventRepository {
                         row.getLong("output_tokens"), row.getObject("occurred_at", OffsetDateTime.class)))
                 .optional();
     }
+
+    /** Locks the usage event's row until the transaction ends, so two corrections to its charge cannot overlap. */
+    public Optional<String> lockAndGetAccount(String eventId) {
+        return jdbc.sql("select account_id from usage_event where event_id = :eventId for update")
+                .param("eventId", eventId)
+                .query(String.class)
+                .optional();
+    }
 }

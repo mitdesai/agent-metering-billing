@@ -43,6 +43,13 @@ class WorkedExampleHttpTest {
         String statement = http.get("/accounts/acme/statement").body();
         assertThat(statement).contains("\"amount\":1000", "\"amount\":-43", "evt-1", "run-17", "model-a")
                 .doesNotContain("E+");
+
+        HttpResponse<String> correction = http.post("/usage-events/evt-1/corrections",
+                "{\"correctionId\":\"corr-1\",\"amount\":40,\"reason\":\"wrong rate applied\"}");
+        assertThat(correction.statusCode()).isEqualTo(201);
+        assertThat(http.get("/accounts/acme/balance").body()).contains("\"balance\":960");
+        assertThat(http.get("/accounts/acme/statement").body())
+                .contains("\"amount\":-43", "\"amount\":3", "wrong rate applied");
     }
 
     @Test

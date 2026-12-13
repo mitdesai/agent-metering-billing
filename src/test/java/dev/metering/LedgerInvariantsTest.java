@@ -3,6 +3,7 @@ package dev.metering;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.metering.ledger.AccountQueryService;
+import dev.metering.ledger.CorrectionService;
 import dev.metering.ledger.GrantService;
 import dev.metering.ledger.RateService;
 import dev.metering.ledger.Statement;
@@ -27,6 +28,7 @@ class LedgerInvariantsTest {
     @Autowired RateService rates;
     @Autowired UsageService usage;
     @Autowired AccountQueryService accounts;
+    @Autowired CorrectionService corrections;
 
     @BeforeEach
     void freshDatabase() {
@@ -130,10 +132,11 @@ class LedgerInvariantsTest {
         grants.grant("acme", "grant-2", new BigDecimal("50"));
         rates.setRate("model-a", new BigDecimal("3"), new BigDecimal("6"));
         report("evt-2", "run-18", 1000, 1000);
-        LedgerScenarios.moreChanges(jdbc);
+        LedgerScenarios.moreChanges(corrections);
 
         List<Map<String, Object>> after = jdbc.sql("select * from ledger_entry order by seq").query().listOfRows();
         assertThat(after.size()).isGreaterThan(before.size());
         assertThat(after.subList(0, before.size())).isEqualTo(before);
+        assertBalanceEqualsStatementSum(accounts, "acme");
     }
 }

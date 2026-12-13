@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.metering.ledger.AccountQueryService;
 import dev.metering.ledger.ChargeResult;
+import dev.metering.ledger.CorrectionResult;
+import dev.metering.ledger.CorrectionService;
 import dev.metering.ledger.GrantResult;
 import dev.metering.ledger.GrantService;
 import dev.metering.ledger.RateService;
@@ -26,6 +28,7 @@ class WorkedExampleTest {
     @Autowired RateService rates;
     @Autowired UsageService usage;
     @Autowired AccountQueryService accounts;
+    @Autowired CorrectionService corrections;
 
     @BeforeEach
     void freshDatabase() {
@@ -58,5 +61,21 @@ class WorkedExampleTest {
         assertThat(statement.lines().get(1).model()).isEqualTo("model-a");
         assertThat(statement.lines().get(1).runningBalance()).isEqualByComparingTo("957");
         assertThat(statement.balance()).isEqualByComparingTo("957");
+
+        CorrectionResult correction = corrections.correctCharge("evt-1", "corr-1", new BigDecimal("40"),
+                "wrong rate applied");
+        assertThat(correction.entryAmount()).isEqualByComparingTo("3");
+        assertThat(correction.balance()).isEqualByComparingTo("960");
+        assertThat(accounts.balance("acme")).isEqualByComparingTo("960");
+
+        // Invariant 6: the original charge is still on the statement, unchanged, with the correction beside it.
+        Statement corrected = accounts.statement("acme");
+        assertThat(corrected.lines()).hasSize(3);
+        assertThat(corrected.lines().get(1).amount()).isEqualByComparingTo("-43");
+        assertThat(corrected.lines().get(2).type()).isEqualTo("CORRECTION");
+        assertThat(corrected.lines().get(2).amount()).isEqualByComparingTo("3");
+        assertThat(corrected.lines().get(2).corrects()).isEqualTo("evt-1");
+        assertThat(corrected.lines().get(2).reason()).isEqualTo("wrong rate applied");
+        assertThat(corrected.balance()).isEqualByComparingTo("960");
     }
 }
