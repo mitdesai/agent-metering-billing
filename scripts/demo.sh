@@ -37,7 +37,7 @@ echo "   Balance after grant: $(balance)"
 echo "2. Operator sets model-a: 2 tokens per 1,000 input, 6 per 1,000 output"
 post "/models/model-a/rates" '{"inputPer1000":2,"outputPer1000":6}'
 
-echo "3. Agent Runtime reports evt-1 for run-17: 12,500 input and 3,000 output model tokens"
+echo "3. Agent Runtime reports evt-1-$ACCOUNT for run-17: 12,500 input and 3,000 output model tokens"
 post "/usage-events" '{"eventId":"evt-1-'"$ACCOUNT"'","accountId":"'"$ACCOUNT"'","executionId":"run-17","model":"model-a","inputTokens":12500,"outputTokens":3000}'
 echo "   Balance after run-17: $(balance)"
 

@@ -11,7 +11,7 @@ Built from the PRD in [docs/prd/](docs/prd/agent-metering-billing-prd.pdf) (FR-0
 | Run the service and the tests | **JDK 21** (`java -version` shows 21). Nothing else: the Maven wrapper downloads Maven and the dependencies, and the database is an embedded file. No API key. |
 | Run the demo script | `bash` and `curl` (macOS and Linux have both; on Windows use Git Bash or WSL) |
 | Use the MCP Inspector | Node.js 18 or later (for `npx`) |
-| Ask an AI assistant | Claude Code, or any MCP client that supports Streamable HTTP with custom headers |
+| Ask an AI assistant | Claude Code, installed and logged in (`claude` works in a terminal), or any MCP client that supports Streamable HTTP with custom headers |
 
 Docker is not provided: it was cut for time (decision D27). A reviewer without JDK 21 needs to install one.
 
@@ -22,6 +22,8 @@ Docker is not provided: it was cut for time (decision D27). A reviewer without J
 ```
 
 It serves the REST API and the MCP endpoint on **port 8080**, in one process. Wait for the line `Started MeteringApplication`.
+
+**To stop it:** press Ctrl+C in that terminal. Java can take a few seconds to exit after the port closes; wait for the prompt to come back before starting it again or deleting `./data/`.
 
 **To use another port:** `SERVER_PORT=9090 ./mvnw spring-boot:run`. Then change `8080` to `9090` in `.mcp.json` (and set `BASE_URL=http://localhost:9090` for the demo script).
 
@@ -49,7 +51,7 @@ It plays the PRD's worked example through the REST API and prints the balance re
 1. Operator grants 1,000 tokens to acme
    Balance after grant: 1000
 2. Operator sets model-a: 2 tokens per 1,000 input, 6 per 1,000 output
-3. Agent Runtime reports evt-1 for run-17: 12,500 input and 3,000 output model tokens
+3. Agent Runtime reports evt-1-acme for run-17: 12,500 input and 3,000 output model tokens
    Balance after run-17: 957
 4. Agent Runtime retries the same report (same event ID)
    Balance after the retry: 957
@@ -124,4 +126,11 @@ Rates are tokens per 1,000 model tokens, up to 6 decimal places; amounts up to 9
 
 ## Time spent
 
-To be filled in at the end of the build.
+About 2 hours 15 minutes of the 4-hour box, on 2026-12-12:
+
+- Design session, decisions and design review: about 1 hour 30 minutes (before planning began).
+- Implementation plan, including checking the libraries' real APIs: about 20 minutes.
+- Build (tasks 1 to 8: scaffold, ledger, retries, corrections, MCP tools, demo, README, FR-06 capture): about 15 minutes by the clock (17:42 to 17:56).
+- Clean-clone check and README fixes: about 5 minutes.
+
+Not included: the owner's code review in a separate session.

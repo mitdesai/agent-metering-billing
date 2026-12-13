@@ -9,6 +9,8 @@ claude -p "Why did our balance drop after run-17?" --mcp-config .mcp.json --stri
   --allowedTools mcp__metering__get_balance mcp__metering__get_statement mcp__metering__get_execution_cost
 ```
 
+The recording run also passed `--output-format stream-json --verbose`, so the tool calls and results could be copied out; the README's command gives the same answer as plain text.
+
 **Question:** Why did our balance drop after run-17?
 
 **Tool call:** `mcp__metering__get_execution_cost` with `{"executionId": "run-17"}`
