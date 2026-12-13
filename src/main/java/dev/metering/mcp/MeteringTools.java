@@ -12,7 +12,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Read-only MCP tools for the Account Owner (FR-06, decision D9). None takes an account: it always comes from
- * the connection's X-Account-Id header, so an assistant only ever sees one account.
+ * the connection's X-Account-Id header, so an assistant only ever sees one account. Each tool tells clients it only
+ * reads, changes nothing and reaches nothing outside this service, so they need not ask before calling it.
  */
 @Component
 public class MeteringTools {
@@ -24,6 +25,8 @@ public class MeteringTools {
     }
 
     @McpTool(name = "get_balance",
+            annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false,
+                    idempotentHint = true, openWorldHint = false),
             description = "The current token balance of this connection's account.")
     public Map<String, Object> getBalance(McpSyncRequestContext context) {
         String accountId = knownAccountOf(context);
@@ -32,6 +35,8 @@ public class MeteringTools {
     }
 
     @McpTool(name = "get_statement",
+            annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false,
+                    idempotentHint = true, openWorldHint = false),
             description = "Every grant, charge and correction on this connection's account, oldest first, with "
                     + "reasons for corrections and a running balance. Use it to explain why the balance moved.")
     public Statement getStatement(McpSyncRequestContext context) {
@@ -39,6 +44,8 @@ public class MeteringTools {
     }
 
     @McpTool(name = "get_execution_cost",
+            annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false,
+                    idempotentHint = true, openWorldHint = false),
             description = "What one agent run (execution) cost and why: each usage event with its model, input "
                     + "and output model tokens, the rate used and the arithmetic of the charge, any corrections "
                     + "with their reasons, and the net cost. Use it for questions like 'why did our balance drop "

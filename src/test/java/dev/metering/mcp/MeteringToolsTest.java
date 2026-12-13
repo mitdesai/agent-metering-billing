@@ -46,6 +46,23 @@ class MeteringToolsTest {
     }
 
     @Test
+    void toolsAdvertiseThemselvesAsReadOnly() {
+        try (McpSyncClient client = McpTestClient.connect(port, "acme")) {
+            java.util.List<McpSchema.Tool> tools = client.listTools().tools();
+            assertThat(tools).extracting(McpSchema.Tool::name)
+                    .containsExactlyInAnyOrder("get_balance", "get_statement", "get_execution_cost");
+            for (McpSchema.Tool tool : tools) {
+                McpSchema.ToolAnnotations hints = tool.annotations();
+                assertThat(hints).as(tool.name()).isNotNull();
+                assertThat(hints.readOnlyHint()).as(tool.name() + " readOnly").isTrue();
+                assertThat(hints.destructiveHint()).as(tool.name() + " destructive").isFalse();
+                assertThat(hints.idempotentHint()).as(tool.name() + " idempotent").isTrue();
+                assertThat(hints.openWorldHint()).as(tool.name() + " openWorld").isFalse();
+            }
+        }
+    }
+
+    @Test
     void balanceTool() {
         McpSchema.CallToolResult result = call("acme", "get_balance", Map.of());
         assertThat(result.isError()).isNotEqualTo(Boolean.TRUE);
