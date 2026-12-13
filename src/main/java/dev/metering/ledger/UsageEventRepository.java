@@ -1,6 +1,7 @@
 package dev.metering.ledger;
 
 import java.time.OffsetDateTime;
+import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -29,5 +30,14 @@ public class UsageEventRepository {
                 .param("occurredAt", report.occurredAt())
                 .param("receivedAt", receivedAt)
                 .update();
+    }
+
+    public Optional<UsageReport> find(String eventId) {
+        return jdbc.sql("select * from usage_event where event_id = :eventId")
+                .param("eventId", eventId)
+                .query((row, rowNumber) -> new UsageReport(row.getString("event_id"), row.getString("account_id"),
+                        row.getString("execution_id"), row.getString("model"), row.getLong("input_tokens"),
+                        row.getLong("output_tokens"), row.getObject("occurred_at", OffsetDateTime.class)))
+                .optional();
     }
 }

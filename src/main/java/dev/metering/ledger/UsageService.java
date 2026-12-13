@@ -2,10 +2,17 @@ package dev.metering.ledger;
 
 import dev.metering.Amounts;
 import dev.metering.Ids;
+import dev.metering.web.ConflictException;
 import dev.metering.web.InvalidRequestException;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -32,9 +39,24 @@ public class UsageService {
         this.transaction = transaction;
     }
 
-    public ChargeResult report(UsageReport report) {
-        validate(report);
+    public ChargeResult report(UsageReport incoming) {
+        validate(incoming);
+        UsageReport report = withTimeInMicros(incoming);
 
+        // The repeat rule (decision D15): look for an earlier report with this event ID first.
+        Optional<ChargeResult> earlier = findEarlier(report);
+        if (earlier.isPresent()) {
+            return earlier.get();
+        }
+        try {
+            return recordNew(report);
+        } catch (DuplicateKeyException | PessimisticLockingFailureException e) {
+            // Another report with the same event ID was recorded first (design review R6).
+            return findEarlier(report).orElseThrow(() -> e);
+        }
+    }
+
+    private ChargeResult recordNew(UsageReport report) {
         return transaction.execute(status -> {
             Optional<Rate> found = rates.current(report.model());
             if (found.isEmpty()) {
@@ -58,6 +80,48 @@ public class UsageService {
                     Amounts.clean(inputPart), Amounts.clean(outputPart),
                     Amounts.clean(inputPart.add(outputPart)), Amounts.clean(balance), false);
         });
+    }
+
+    /** The earlier report with this event ID as a repeat, or a conflict if its details differ. */
+    private Optional<ChargeResult> findEarlier(UsageReport report) {
+        Optional<UsageReport> found = usageEvents.find(report.eventId());
+        if (found.isEmpty()) {
+            return Optional.empty();
+        }
+        UsageReport original = found.get();
+        Map<String, Object> was = details(original);
+        List<String> differing = Repeats.differences(was, details(report));
+        if (!differing.isEmpty()) {
+            throw new ConflictException("Event '" + report.eventId() + "' was already reported with different "
+                    + "details. The first report stands; check the Agent Runtime for a bug.", was, differing);
+        }
+        ChargeEntry charge = ledger.findCharge(original.eventId()).orElseThrow();
+        BigDecimal balance = ledger.balance(original.accountId());
+        return Optional.of(new ChargeResult(original.eventId(), original.accountId(), original.executionId(),
+                original.model(), original.inputTokens(), original.outputTokens(), charge.rateId(),
+                Amounts.clean(charge.inputPer1000()), Amounts.clean(charge.outputPer1000()),
+                Amounts.clean(charge.inputPart()), Amounts.clean(charge.outputPart()),
+                Amounts.clean(charge.charge()), Amounts.clean(balance), true));
+    }
+
+    private static Map<String, Object> details(UsageReport report) {
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("accountId", report.accountId());
+        details.put("executionId", report.executionId());
+        details.put("model", report.model());
+        details.put("inputTokens", report.inputTokens());
+        details.put("outputTokens", report.outputTokens());
+        details.put("occurredAt", report.occurredAt());
+        return details;
+    }
+
+    /** The database keeps times to the microsecond, so compare and store at that precision. */
+    private static UsageReport withTimeInMicros(UsageReport report) {
+        if (report.occurredAt() == null) {
+            return report;
+        }
+        return new UsageReport(report.eventId(), report.accountId(), report.executionId(), report.model(),
+                report.inputTokens(), report.outputTokens(), report.occurredAt().truncatedTo(ChronoUnit.MICROS));
     }
 
     private static void validate(UsageReport report) {

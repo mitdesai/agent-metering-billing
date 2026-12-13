@@ -5,6 +5,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -53,6 +54,27 @@ public class LedgerRepository {
                 .param("inputPart", inputPart)
                 .param("outputPart", outputPart)
                 .update();
+    }
+
+    /** The grant's account and amount, if a grant with this ID was recorded. */
+    public Optional<GrantEntry> findGrant(String grantId) {
+        return jdbc.sql("select account_id, amount from ledger_entry where grant_id = :grantId")
+                .param("grantId", grantId)
+                .query((row, rowNumber) -> new GrantEntry(row.getString("account_id"), row.getBigDecimal("amount")))
+                .optional();
+    }
+
+    /** The charge recorded for a usage event, if any. */
+    public Optional<ChargeEntry> findCharge(String eventId) {
+        return jdbc.sql("""
+                select rate_id, input_per_1000, output_per_1000, input_part, output_part, amount
+                from ledger_entry where event_id = :eventId
+                """)
+                .param("eventId", eventId)
+                .query((row, rowNumber) -> new ChargeEntry(row.getLong("rate_id"), row.getBigDecimal("input_per_1000"),
+                        row.getBigDecimal("output_per_1000"), row.getBigDecimal("input_part"),
+                        row.getBigDecimal("output_part"), row.getBigDecimal("amount").negate()))
+                .optional();
     }
 
     /** The balance is always computed from the ledger, never stored (decision D8). */

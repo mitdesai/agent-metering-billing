@@ -27,6 +27,15 @@ public class ApiErrors {
                         + "occurredAt is an ISO-8601 time with an offset).");
     }
 
+    @ExceptionHandler(ConflictException.class)
+    ProblemDetail conflict(ConflictException e) {
+        log.warn("Conflict: {} Differing fields: {}", e.getMessage(), e.differingFields());
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        problem.setProperty("original", e.original());
+        problem.setProperty("differingFields", e.differingFields());
+        return problem;
+    }
+
     @ExceptionHandler(NotFoundException.class)
     ProblemDetail notFound(NotFoundException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
