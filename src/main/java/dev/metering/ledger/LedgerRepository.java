@@ -130,6 +130,43 @@ public class LedgerRepository {
                 .single();
     }
 
+    /** The usage events of an execution with their charges, oldest first. arithmetic is left null. */
+    public List<ExecutionEvent> executionEvents(String accountId, String executionId) {
+        return jdbc.sql("""
+                select u.event_id, u.model, u.input_tokens, u.output_tokens, u.occurred_at, u.received_at,
+                       l.input_per_1000, l.output_per_1000, l.input_part, l.output_part, l.amount
+                from usage_event u
+                join ledger_entry l on l.event_id = u.event_id
+                where u.account_id = :accountId and u.execution_id = :executionId
+                order by l.seq
+                """)
+                .param("accountId", accountId)
+                .param("executionId", executionId)
+                .query((row, rowNumber) -> new ExecutionEvent(row.getString("event_id"), row.getString("model"),
+                        row.getLong("input_tokens"), row.getLong("output_tokens"),
+                        row.getBigDecimal("input_per_1000"), row.getBigDecimal("output_per_1000"),
+                        row.getBigDecimal("input_part"), row.getBigDecimal("output_part"),
+                        row.getBigDecimal("amount").negate(), row.getObject("occurred_at", OffsetDateTime.class),
+                        row.getObject("received_at", OffsetDateTime.class), null))
+                .list();
+    }
+
+    /** The corrections to the charges of an execution, oldest first. runningBalance is left null. */
+    public List<StatementLine> executionCorrections(String accountId, String executionId) {
+        return jdbc.sql("""
+                select l.seq, l.entry_type, l.amount, l.recorded_at, l.event_id, u.execution_id, u.model,
+                       l.grant_id, l.correction_id, l.corrects_event_id as corrects, l.reason
+                from ledger_entry l
+                join usage_event u on u.event_id = l.corrects_event_id
+                where u.account_id = :accountId and u.execution_id = :executionId
+                order by l.seq
+                """)
+                .param("accountId", accountId)
+                .param("executionId", executionId)
+                .query(LedgerRepository::toLine)
+                .list();
+    }
+
     /** The balance is always computed from the ledger, never stored (decision D8). */
     public BigDecimal balance(String accountId) {
         return jdbc.sql("select coalesce(sum(amount), 0) from ledger_entry where account_id = :accountId")

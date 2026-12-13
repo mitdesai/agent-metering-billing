@@ -1,6 +1,7 @@
 package dev.metering.api;
 
 import dev.metering.ledger.AccountQueryService;
+import dev.metering.ledger.ExecutionCost;
 import dev.metering.ledger.Statement;
 import java.math.BigDecimal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,5 +29,10 @@ public class AccountController {
     @GetMapping("/accounts/{accountId}/statement")
     Statement statement(@PathVariable String accountId) {
         return accounts.statement(accountId);
+    }
+
+    @GetMapping("/accounts/{accountId}/executions/{executionId}")
+    ExecutionCost executionCost(@PathVariable String accountId, @PathVariable String executionId) {
+        return accounts.executionCost(accountId, executionId);
     }
 }
