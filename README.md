@@ -2,7 +2,16 @@
 
 Records what AI agent runs consume, charges accounts for it in tokens exactly once, keeps every change to a balance as a permanent ledger entry, and lets an AI assistant answer "what was charged and why" over MCP.
 
-Built from the PRD in [docs/prd/](docs/prd/agent-metering-billing-prd.pdf) (FR-01 to FR-06). Design: [docs/design.md](docs/design.md). Decisions: [docs/decisions.md](docs/decisions.md). What comes next: [docs/phase-2.md](docs/phase-2.md).
+Built from the PRD in [docs/prd/](docs/prd/agent-metering-billing-prd.pdf) (FR-01 to FR-06). Design: [docs/design.md](docs/design.md). Decisions: [docs/decisions.md](docs/decisions.md). PRD gaps and the defaults chosen: [docs/assumptions.md](docs/assumptions.md). Reviews: [docs/design-review.md](docs/design-review.md) (before planning) and [docs/code-review.md](docs/code-review.md) (after the build). What comes next: [docs/phase-2.md](docs/phase-2.md).
+
+## Where this differs from the PRD
+
+- **Grants need a `grantId`** (D19): the PRD gives grants no ID, so a retried grant would credit twice and a grant could not be named for correction.
+- **Corrections need a `correctionId`** (D20): without one, a late retry of an earlier correction would silently undo a later one.
+- **Usage for an unknown account creates it** (D14): the model has already run, and rejecting the report could lose the usage if the runtime stops retrying.
+- **Execution cost headlines the net after corrections** (D22): that is what the account paid; the original charges and the corrections with their reasons are shown beside it.
+- **The assistant is bound to one account by a header** (D9): `X-Account-Id` on the MCP connection, so an assistant only ever sees one account (there is no authentication in Phase 1).
+- **Usage reports accept an optional `occurredAt`** (D13): stored but not used for pricing yet, so pricing by when usage happened can be added later without a schema change.
 
 ## Prerequisites
 
