@@ -183,6 +183,42 @@ Technical and product decisions for this build, newest last. Each entry says wha
 
 - **Chosen:** the recorded exchange is captured from a real headless Claude Code run (`claude -p` with the FR-06 question) against the running server and saved unedited. The clean-clone check is run by a fresh agent that has not seen this conversation, following the README word for word. The owner reads both results. Code review stays in a separate session the owner runs.
 
+### D30. JSON numbers are strict (2026-12-12, made during the build)
+
+- **Chosen:** Jackson's coercion of scalars and its acceptance of decimals as whole numbers are turned off (`spring.jackson.mapper.allow-coercion-of-scalars=false`, `spring.jackson.deserialization.accept-float-as-int=false`). A token count sent as the string `"12500"` or as `12.5`, or an amount sent as a string, is a 400.
+- **Considered:** Jackson's defaults, which accept `"12500"` and silently truncate `12.5` tokens to `12`.
+- **Why:** a truncated token count is a wrong charge with no error, which breaks invariant 2 and the PRD's "a malformed report is rejected".
+
+### D31. A repeat returns the original charge with the current balance (2026-12-12, made during the build)
+
+- **Chosen:** an identical retry (D15) returns the original charge, rate and parts, marked as a repeat, with the account's balance as it is now.
+- **Considered:** the balance as it was right after the first report. That would need a stored balance per entry, which D8 rules out.
+- **Why:** the balance is always computed from the ledger (D8). A retry's balance may differ from the first response's if other entries were recorded in between.
+
+### D32. `occurredAt` is compared as an instant (2026-12-12, made during the build)
+
+- **Chosen:** when a retry is compared with the original (D15), `occurredAt` matches if it is the same moment, even written with another offset (`10:00+02:00` equals `08:00Z`). It is stored and compared to the microsecond, which is what the database keeps.
+- **Considered:** comparing the text as sent (a retry through a different client library could then be a false 409).
+- **Why:** it is the same report, so it is a repeat.
+
+### D33. A grant correction under the wrong account is a 404 (2026-12-12, made during the build)
+
+- **Chosen:** `POST /accounts/{accountId}/grants/{grantId}/corrections` returns 404 ("No grant 'X' for account 'Y'") when the grant exists but belongs to another account.
+- **Considered:** finding the grant by its ID alone and ignoring the account in the path.
+- **Why:** the path names the account, so a grant that is not that account's is not found there. It also avoids correcting another account's grant by mistake.
+
+### D34. The demo's IDs end in the account name (2026-12-12, made during the build)
+
+- **Chosen:** `scripts/demo.sh [account]` uses `grant-1-<account>`, `evt-1-<account>` and `corr-1-<account>`, not the fixed `grant-1`, `evt-1`, `corr-1` that design section 10 proposed. The execution is still `run-17`.
+- **Considered:** fixed IDs. Event, grant and correction IDs are unique across all accounts (D16, D19, D20), so `scripts/demo.sh another-account` would get 409s.
+- **Why:** the demo works for any account on the same database.
+
+### D35. Numbers are limited to 29 digits before the decimal point (2026-12-12, from code review F1)
+
+- **Chosen:** a grant, rate or correction target with more than 29 digits before the decimal point, or a usage report whose charge would have more, is rejected with a 400 ("... is too large"). This is what `DECIMAL(38, 9)` can hold (D10). The check runs before anything is written.
+- **Considered:** leaving it to the database, which failed the insert and returned an unexplained 500.
+- **Why:** the PRD asks for invalid input to be "rejected with an explanation".
+
 ## Open questions
 
 None. O1 to O6 were settled in the design session of 2026-12-12 (D2 to D9), and every assumption A1 to A17 is confirmed or changed above. The mapping is in [assumptions.md](assumptions.md).
