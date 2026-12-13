@@ -34,3 +34,4 @@ data/
 # Logs
 *.log
 logs/
+.superpowers/
