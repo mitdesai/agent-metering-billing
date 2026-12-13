@@ -96,9 +96,24 @@ For VS Code, [`.vscode/mcp.json`](.vscode/mcp.json) holds the same settings. **N
 
 ## Without an LLM: the MCP Inspector
 
-**Not tried** (cut for time). With the service running: `npx @modelcontextprotocol/inspector`, choose transport Streamable HTTP, URL `http://localhost:8080/mcp`, add the header `X-Account-Id: acme`, connect, then call `get_execution_cost` with `executionId` `run-17`.
+Tried on 2026-12-12 with MCP Inspector 2.13.0 in its command-line mode, which needs no browser and no LLM. With the service running and `scripts/demo.sh` run:
 
-To see the result without running anything, read the recorded exchange: [docs/fr-06-exchange.md](docs/fr-06-exchange.md).
+```bash
+npx -y @modelcontextprotocol/inspector --cli http://localhost:8080/mcp --transport http \
+  --header "X-Account-Id: acme" --method tools/list
+
+npx -y @modelcontextprotocol/inspector --cli http://localhost:8080/mcp --transport http \
+  --header "X-Account-Id: acme" --method tools/call --tool-name get_balance
+
+npx -y @modelcontextprotocol/inspector --cli http://localhost:8080/mcp --transport http \
+  --header "X-Account-Id: acme" --method tools/call --tool-name get_execution_cost --tool-arg executionId=run-17
+```
+
+What happened: `tools/list` showed the three tools, each marked `readOnlyHint: true` and `destructiveHint: false`. `get_balance` returned `{"balance":960,"accountId":"acme"}`. `get_execution_cost` returned the event with `12500 input × 2 / 1000 = 25; 3000 output × 6 / 1000 = 18; charge 43`, the correction with reason "wrong rate applied", and `netCost` 40. Without the `--header` option, every tool returns an error saying to add the `X-Account-Id` header. On first use `npx` downloads the Inspector, and Node may print an "ExperimentalWarning" line; both are harmless.
+
+The Inspector's web UI (`npx @modelcontextprotocol/inspector`, then transport Streamable HTTP, URL `http://localhost:8080/mcp`, header `X-Account-Id: acme`) should behave the same but was **not tried**.
+
+To see the FR-06 answer without running anything, read the recorded exchange: [docs/fr-06-exchange.md](docs/fr-06-exchange.md).
 
 ## REST API
 
